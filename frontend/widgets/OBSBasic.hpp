@@ -364,6 +364,7 @@ private:
 
 	void ClearExtraBrowserDocks();
 	void LoadExtraBrowserDocks();
+	void RestoreExtraBrowserDockVisibility();
 	void SaveExtraBrowserDocks();
 	void ManageExtraBrowserDocks();
 	void AddExtraBrowserDock(const QString &title, const QString &url, const QString &uuid, bool firstCreate);

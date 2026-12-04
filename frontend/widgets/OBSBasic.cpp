@@ -1126,6 +1126,10 @@ void OBSBasic::OBSInit()
 		}
 	}
 
+#ifdef BROWSER_AVAILABLE
+	RestoreExtraBrowserDockVisibility();
+#endif
+
 	bool pre23Defaults = config_get_bool(App()->GetUserConfig(), "General", "Pre23Defaults");
 	if (pre23Defaults) {
 		bool resetDockLock23 = config_get_bool(App()->GetUserConfig(), "General", "ResetDockLock23");
@@ -1263,6 +1267,10 @@ void OBSBasic::OnFirstLoad()
 #endif
 
 	Auth::Load();
+#ifdef BROWSER_AVAILABLE
+	// Service docks can restore a layout of their own during startup.
+	RestoreExtraBrowserDockVisibility();
+#endif
 
 	bool showLogViewerOnStartup = config_get_bool(App()->GetUserConfig(), "LogViewer", "ShowLogStartup");
 

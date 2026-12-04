@@ -25,6 +25,7 @@
 #include <qt-wrappers.hpp>
 
 #include <QDir>
+#include <QVariant>
 
 using namespace json11;
 #endif
@@ -49,6 +50,9 @@ void OBSBasic::ClearExtraBrowserDocks()
 void OBSBasic::LoadExtraBrowserDocks()
 {
 	const char *jsonStr = config_get_string(App()->GetUserConfig(), "BasicWindow", "ExtraBrowserDocks");
+	if (!jsonStr) {
+		return;
+	}
 
 	std::string err;
 	Json json = Json::parse(jsonStr, err);
@@ -67,6 +71,19 @@ void OBSBasic::LoadExtraBrowserDocks()
 		std::string uuid = item["uuid"].string_value();
 
 		AddExtraBrowserDock(title.c_str(), url.c_str(), uuid.c_str(), false);
+		if (item["hidden"].is_bool()) {
+			extraBrowserDocks.back()->setProperty("savedHidden", item["hidden"].bool_value());
+		}
+	}
+}
+
+void OBSBasic::RestoreExtraBrowserDockVisibility()
+{
+	for (const auto &dock : extraBrowserDocks) {
+		const QVariant savedHidden = dock->property("savedHidden");
+		if (savedHidden.isValid()) {
+			dock->setVisible(!savedHidden.toBool());
+		}
 	}
 }
 
@@ -82,6 +99,7 @@ void OBSBasic::SaveExtraBrowserDocks()
 			{"title", QT_TO_UTF8(title)},
 			{"url", QT_TO_UTF8(url)},
 			{"uuid", QT_TO_UTF8(uuid)},
+			{"hidden", dock->isHidden()},
 		};
 		array.push_back(obj);
 	}

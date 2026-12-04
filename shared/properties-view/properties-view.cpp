@@ -714,10 +714,12 @@ QWidget *OBSPropertiesView::AddList(obs_property_t *prop, bool &warning)
 	return combo;
 }
 
-static void NewButton(QLayout *layout, WidgetInfo *info, const char *themeIcon, void (WidgetInfo::*method)())
+static void NewButton(QLayout *layout, WidgetInfo *info, const char *themeIcon, const QString &accessibleName,
+		      void (WidgetInfo::*method)())
 {
 	QPushButton *button = new QPushButton();
 	button->setProperty("class", "btn-tool " + QString(themeIcon));
+	button->setAccessibleName(accessibleName);
 	button->setFlat(true);
 
 	QObject::connect(button, &QPushButton::clicked, info, method);
@@ -762,11 +764,13 @@ void OBSPropertiesView::AddEditableList(obs_property_t *prop, QFormLayout *layou
 	connect(list->model(), &QAbstractItemModel::rowsMoved, info, [info]() { info->EditableListChanged(); });
 
 	QVBoxLayout *sideLayout = new QVBoxLayout();
-	NewButton(sideLayout, info, "icon-plus", &WidgetInfo::EditListAdd);
-	NewButton(sideLayout, info, "icon-trash", &WidgetInfo::EditListRemove);
-	NewButton(sideLayout, info, "icon-gear", &WidgetInfo::EditListEdit);
-	NewButton(sideLayout, info, "icon-up", &WidgetInfo::EditListUp);
-	NewButton(sideLayout, info, "icon-down", &WidgetInfo::EditListDown);
+	NewButton(sideLayout, info, "icon-plus", tr("Add"), &WidgetInfo::EditListAdd);
+	NewButton(sideLayout, info, "icon-trash", tr("Remove"), &WidgetInfo::EditListRemove);
+	NewButton(sideLayout, info, "icon-gear",
+		  tr("Basic.PropertiesWindow.EditEditableListEntry").arg(QT_UTF8(obs_property_description(prop))),
+		  &WidgetInfo::EditListEdit);
+	NewButton(sideLayout, info, "icon-up", tr("MoveUp"), &WidgetInfo::EditListUp);
+	NewButton(sideLayout, info, "icon-down", tr("MoveDown"), &WidgetInfo::EditListDown);
 	sideLayout->addStretch(0);
 
 	QHBoxLayout *subLayout = new QHBoxLayout();
