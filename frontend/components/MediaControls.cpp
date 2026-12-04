@@ -143,7 +143,7 @@ void MediaControls::AbsoluteSliderReleased()
 			obs_source_media_set_time(source, GetSliderTime(seek));
 		}
 
-		UpdateLabels(seek);
+		UpdateLabels(GetSliderTime(seek), obs_source_media_get_duration(source));
 		seek = lastSeek = -1;
 	}
 
@@ -163,7 +163,10 @@ void MediaControls::AbsoluteSliderMoved(int val)
 {
 	if (seekTimer.isActive()) {
 		seek = val;
-		UpdateLabels(seek);
+		OBSSource source = OBSGetStrongRef(weakSource);
+		if (source) {
+			UpdateLabels(GetSliderTime(seek), obs_source_media_get_duration(source));
+		}
 	}
 }
 
@@ -332,19 +335,12 @@ void MediaControls::SetSliderPosition()
 		return;
 	}
 
-	float time = (float)obs_source_media_get_time(source);
-	float duration = (float)obs_source_media_get_duration(source);
+	const int64_t time = obs_source_media_get_time(source);
+	const int64_t duration = obs_source_media_get_duration(source);
 
-	float sliderPosition;
-
-	if (duration) {
-		sliderPosition = (time / duration) * (float)ui->slider->maximum();
-	} else {
-		sliderPosition = 0.0f;
-	}
-
-	ui->slider->setValue((int)sliderPosition);
-	UpdateLabels((int)sliderPosition);
+	const int sliderPosition = duration > 0 ? (int)((double)time / duration * ui->slider->maximum()) : 0;
+	ui->slider->setValue(sliderPosition);
+	UpdateLabels(time, duration);
 }
 
 QString MediaControls::FormatSeconds(int totalSeconds)
@@ -517,23 +513,13 @@ void MediaControls::UpdateSlideCounter()
 	}
 }
 
-void MediaControls::UpdateLabels(int val)
+void MediaControls::UpdateLabels(int64_t time, int64_t duration)
 {
-	OBSSource source = OBSGetStrongRef(weakSource);
-	if (!source) {
-		return;
-	}
-
-	float duration = (float)obs_source_media_get_duration(source);
-	float percent = (float)val / (float)ui->slider->maximum();
-
-	float time = percent * duration;
-
-	ui->timerLabel->setText(FormatSeconds((int)(time / 1000.0f)));
+	ui->timerLabel->setText(FormatSeconds((int)(time / 1000)));
 
 	if (!countDownTimer) {
-		ui->durationLabel->setText(FormatSeconds((int)(duration / 1000.0f)));
+		ui->durationLabel->setText(FormatSeconds((int)(duration / 1000)));
 	} else {
-		ui->durationLabel->setText(QString("-") + FormatSeconds((int)((duration - time) / 1000.0f)));
+		ui->durationLabel->setText(QString("-") + FormatSeconds((int)((duration - time) / 1000)));
 	}
 }
